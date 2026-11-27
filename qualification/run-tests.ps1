@@ -9,3 +9,4 @@ Import-Module "$RepositoryPath\Microsoft.PowerShell.Archive\Microsoft.PowerShell
 $result = Invoke-Pester -Script "$RepositoryPath\Tests" -PassThru -OutputFormat NUnitXml -OutputFile $OutputPath -Show Failed,Summary
 $result | Select-Object TotalCount, PassedCount, FailedCount, SkippedCount, PendingCount | ConvertTo-Json
 if ($result.FailedCount -gt 0) { exit 1 }
+exit 0
