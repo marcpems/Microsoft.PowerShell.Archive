@@ -43,6 +43,12 @@ jobs:
         run: |
           python ./qualification/qualify.py --baseline ./baseline/Microsoft.PowerShell.Archive/Microsoft.PowerShell.Archive.psd1 --candidate ./Microsoft.PowerShell.Archive/Microsoft.PowerShell.Archive.psd1 --output ./results/perf --pairs 7
           if ($LASTEXITCODE -ne 0) { throw 'Qualification failed' }
+      - name: Compare command output and all observable streams
+        shell: pwsh
+        run: |
+          & ./qualification/semantics.ps1 -BaselinePath ./baseline/Microsoft.PowerShell.Archive/Microsoft.PowerShell.Archive.psd1 -CandidatePath ./Microsoft.PowerShell.Archive/Microsoft.PowerShell.Archive.psd1 -OutputPath ./results/semantics
+          python ./qualification/verify-semantics.py ./results/semantics
+          if ($LASTEXITCODE -ne 0) { throw 'Semantic comparison failed' }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
