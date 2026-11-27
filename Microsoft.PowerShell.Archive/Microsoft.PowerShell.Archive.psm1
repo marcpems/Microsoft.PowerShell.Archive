@@ -761,7 +761,6 @@ function ZipArchiveHelper
         $currentEntryCount = 0
         $progressBarStatus = ($LocalizedData.CompressProgressBarText -f $destinationPath)
         $bufferSize = 4kb
-        $buffer = New-Object Byte[] $bufferSize
 
         foreach($currentFilePath in $sourcePaths)
         {
@@ -850,11 +849,8 @@ function ZipArchiveHelper
 
                         $destStream = New-Object System.IO.BinaryWriter $currentArchiveEntry.Open()
 
-                        while($numberOfBytesRead = $srcStream.Read($buffer, 0, $bufferSize))
-                        {
-                            $destStream.Write($buffer, 0, $numberOfBytesRead)
-                            $destStream.Flush()
-                        }
+                        $srcStream.BaseStream.CopyTo($destStream.BaseStream, $bufferSize)
+                        $destStream.Flush()
 
                         $numberOfItemsArchived += 1
                         $addItemtoArchiveFileMessage = ($LocalizedData.AddItemtoArchiveFile -f $currentFilePath)

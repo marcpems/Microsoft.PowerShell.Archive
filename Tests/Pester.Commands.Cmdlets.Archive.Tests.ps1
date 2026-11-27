@@ -150,6 +150,41 @@ Describe "Test suite for Microsoft.PowerShell.Archive module" -Tags "BVT" {
     }
 
     Context "Compress-Archive - functional test cases" {
+        It "Preserves all bytes when copying <Length> bytes with <Level>" -TestCases @(
+            @{ Length = 0; Level = 'Optimal' }
+            @{ Length = 4097; Level = 'Fastest' }
+            @{ Length = 1048593; Level = 'NoCompression' }
+        ) {
+            param($Length, $Level)
+            $sourcePath = Join-Path $TestDrive 'stream-copy.bin'
+            $destinationPath = Join-Path $TestDrive 'stream-copy.zip'
+            $data = New-Object byte[] $Length
+            $random = New-Object System.Random 123
+            $random.NextBytes($data)
+            [System.IO.File]::WriteAllBytes($sourcePath, $data)
+            try {
+                Compress-Archive -LiteralPath $sourcePath -DestinationPath $destinationPath -CompressionLevel $Level
+                $archive = [System.IO.Compression.ZipFile]::OpenRead($destinationPath)
+                try {
+                    $entryStream = $archive.GetEntry('stream-copy.bin').Open()
+                    $actual = New-Object System.IO.MemoryStream
+                    try {
+                        $entryStream.CopyTo($actual)
+                        [Convert]::ToBase64String($actual.ToArray()) | Should Be ([Convert]::ToBase64String($data))
+                    }
+                    finally {
+                        $entryStream.Dispose()
+                        $actual.Dispose()
+                    }
+                }
+                finally {
+                    $archive.Dispose()
+                }
+            }
+            finally {
+                Remove-Item -LiteralPath $sourcePath, $destinationPath -Force -ErrorAction SilentlyContinue
+            }
+        }
         It "Validate that a single file can be compressed using Compress-Archive cmdlet" {
             $sourcePath = "$TestDrive$($DS)SourceDir$($DS)ChildDir-1$($DS)Sample-3.txt"
             $destinationPath = "$TestDrive$($DS)SampleSingleFile.zip"
