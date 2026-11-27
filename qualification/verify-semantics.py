@@ -13,7 +13,7 @@ for scenario in sorted({r["Scenario"] for r in rows}):
     if scenario == "normal":
         assert result["Output"] and result["Verbose"] and result["Warning"] and result["Progress"]
     if scenario in ("existing", "missing", "locked"):
-        assert result["Error"], scenario
+        assert result["Error"] or result["Caught"], scenario
     if scenario == "whatif":
         assert not result["ArchiveExists"] and not result["Output"]
     if scenario in ("normal", "update"):

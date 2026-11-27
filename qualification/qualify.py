@@ -15,6 +15,7 @@ p.add_argument("--candidate", required=True)
 p.add_argument("--output", required=True)
 p.add_argument("--pwsh", default="pwsh")
 p.add_argument("--pairs", type=int, default=7)
+p.add_argument("--shape", choices=["mixed", "bulk"], default="mixed")
 a = p.parse_args()
 a.baseline = str(Path(a.baseline).resolve())
 a.candidate = str(Path(a.candidate).resolve())
@@ -24,12 +25,15 @@ fixture = root / "fixture"
 fixture.mkdir(exist_ok=True)
 rng = random.Random(9162026)
 manifest = {}
-for i in range(200):
+for i in range(200 if a.shape == "mixed" else 8):
     name = f"group{i % 4}/item[{i:03d}]-é.dat"
     path = fixture / name
     path.parent.mkdir(exist_ok=True)
     size = [0, 4095, 4096, 4097, 65537, 262145, 1048577][i % 7]
-    data = rng.randbytes(size) if i % 2 else (b"Public synthetic archive payload.\n" * ((size // 34) + 2))[:size]
+    if a.shape == "bulk":
+        size = 8 * 1024 * 1024 + 17
+    unit = b"Public synthetic archive payload.\n"
+    data = rng.randbytes(size) if i % 2 and a.shape == "mixed" else (unit * ((size // len(unit)) + 1))[:size]
     path.write_bytes(data)
     os.utime(path, (1700000000, 1700000000))
     manifest["fixture/" + name] = {"sha256": hashlib.sha256(data).hexdigest(), "size": len(data)}

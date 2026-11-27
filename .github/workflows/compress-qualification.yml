@@ -43,6 +43,8 @@ jobs:
         run: |
           python ./qualification/qualify.py --baseline ./baseline/Microsoft.PowerShell.Archive/Microsoft.PowerShell.Archive.psd1 --candidate ./Microsoft.PowerShell.Archive/Microsoft.PowerShell.Archive.psd1 --output ./results/perf --pairs 7
           if ($LASTEXITCODE -ne 0) { throw 'Qualification failed' }
+          python ./qualification/qualify.py --baseline ./baseline/Microsoft.PowerShell.Archive/Microsoft.PowerShell.Archive.psd1 --candidate ./Microsoft.PowerShell.Archive/Microsoft.PowerShell.Archive.psd1 --output ./results/bulk --pairs 7 --shape bulk
+          if ($LASTEXITCODE -ne 0) { throw 'Bulk qualification failed' }
       - name: Compare command output and all observable streams
         shell: pwsh
         run: |

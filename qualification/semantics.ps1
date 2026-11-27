@@ -48,6 +48,7 @@ function Invoke-Scenario {
             })
             Warning = @($engine.Streams.Warning | ForEach-Object Message)
             Verbose = @($engine.Streams.Verbose | ForEach-Object Message)
+            Information = @($engine.Streams.Information | ForEach-Object { [string]$_.MessageData })
             Progress = @($engine.Streams.Progress | Select-Object Activity,StatusDescription,PercentComplete,RecordType)
             Caught = $caught
             ArchiveExists = [IO.File]::Exists($destination)
