@@ -30,6 +30,7 @@ jobs:
         shell: pwsh
         run: |
           if (!(Get-Module -ListAvailable Pester | Where-Object { $_.Version -ge '4.0' -and $_.Version -lt '5.0' })) {
+            New-Item -ItemType Directory -Force modules | Out-Null
             Save-Module Pester -RequiredVersion 4.10.1 -Path .\modules
             $env:PSModulePath = "$PWD\modules;$env:PSModulePath"
           }
