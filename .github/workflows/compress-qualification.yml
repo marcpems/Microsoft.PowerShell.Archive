@@ -1,0 +1,52 @@
+name: Compress stream copy qualification
+on:
+  push:
+    branches: [runner-compress-stream-copy]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 100
+      - name: Prepare baseline
+        shell: pwsh
+        run: |
+          git worktree add --detach baseline 448033d8f5bb0b8c5dc805306a9dec616275230a
+          if ($LASTEXITCODE -ne 0) { throw 'Baseline checkout failed' }
+          New-Item -ItemType Directory -Force results | Out-Null
+          [pscustomobject]@{
+            OS = [System.Runtime.InteropServices.RuntimeInformation]::OSDescription
+            Architecture = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()
+            PowerShell = $PSVersionTable.PSVersion.ToString()
+            Runtime = [System.Runtime.InteropServices.RuntimeInformation]::FrameworkDescription
+            Volumes = @(Get-Volume | Select-Object DriveLetter,FileSystem)
+            Processor = @(Get-CimInstance Win32_Processor | Select-Object Name,NumberOfLogicalProcessors)
+          } | ConvertTo-Json -Depth 5 | Set-Content results/environment.json
+      - name: Regression suites
+        shell: pwsh
+        run: |
+          if (!(Get-Module -ListAvailable Pester | Where-Object { $_.Version -ge '4.0' -and $_.Version -lt '5.0' })) {
+            Save-Module Pester -RequiredVersion 4.10.1 -Path .\modules
+            $env:PSModulePath = "$PWD\modules;$env:PSModulePath"
+          }
+          & ./qualification/run-tests.ps1 -RepositoryPath ./baseline -OutputPath ./results/baseline-tests.xml
+          if ($LASTEXITCODE -ne 0) { throw 'Baseline tests failed' }
+          & ./qualification/run-tests.ps1 -RepositoryPath . -OutputPath ./results/candidate-tests.xml
+          if ($LASTEXITCODE -ne 0) { throw 'Candidate tests failed' }
+      - name: Alternating fresh-process benchmark with independent extraction
+        shell: pwsh
+        run: |
+          python ./qualification/qualify.py --baseline ./baseline/Microsoft.PowerShell.Archive/Microsoft.PowerShell.Archive.psd1 --candidate ./Microsoft.PowerShell.Archive/Microsoft.PowerShell.Archive.psd1 --output ./results/perf --pairs 7
+          if ($LASTEXITCODE -ne 0) { throw 'Qualification failed' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: compress-stream-copy-results
+          path: |
+            results/**/*.json
+            results/**/*.xml
+            results/**/*.txt
