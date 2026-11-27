@@ -51,6 +51,14 @@ jobs:
           & ./qualification/semantics.ps1 -BaselinePath ./baseline/Microsoft.PowerShell.Archive/Microsoft.PowerShell.Archive.psd1 -CandidatePath ./Microsoft.PowerShell.Archive/Microsoft.PowerShell.Archive.psd1 -OutputPath ./results/semantics
           python ./qualification/verify-semantics.py ./results/semantics
           if ($LASTEXITCODE -ne 0) { throw 'Semantic comparison failed' }
+      - name: Windows PowerShell 5.1 regression suites
+        shell: pwsh
+        run: |
+          $env:PSModulePath = "$PWD\modules;$env:PSModulePath"
+          powershell -NoProfile -File ./qualification/run-tests.ps1 -RepositoryPath ./baseline -OutputPath ./results/baseline-winps-tests.xml
+          if ($LASTEXITCODE -ne 0) { throw 'Windows PowerShell baseline tests failed' }
+          powershell -NoProfile -File ./qualification/run-tests.ps1 -RepositoryPath . -OutputPath ./results/candidate-winps-tests.xml
+          if ($LASTEXITCODE -ne 0) { throw 'Windows PowerShell candidate tests failed' }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
