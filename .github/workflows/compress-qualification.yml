@@ -56,9 +56,9 @@ jobs:
         run: |
           $env:PSModulePath = "$PWD\modules;$env:PSModulePath"
           powershell -NoProfile -File ./qualification/run-tests.ps1 -RepositoryPath ./baseline -OutputPath ./results/baseline-winps-tests.xml
-          if ($LASTEXITCODE -ne 0) { throw 'Windows PowerShell baseline tests failed' }
           powershell -NoProfile -File ./qualification/run-tests.ps1 -RepositoryPath . -OutputPath ./results/candidate-winps-tests.xml
-          if ($LASTEXITCODE -ne 0) { throw 'Windows PowerShell candidate tests failed' }
+          python ./qualification/verify-winps-tests.py ./results
+          if ($LASTEXITCODE -ne 0) { throw 'Windows PowerShell regression detected' }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
