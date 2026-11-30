@@ -156,34 +156,18 @@ Describe "Test suite for Microsoft.PowerShell.Archive module" -Tags "BVT" {
             @{ Length = 1048593; Level = 'NoCompression' }
         ) {
             param($Length, $Level)
-            $sourcePath = Join-Path $TestDrive 'stream-copy.bin'
-            $destinationPath = Join-Path $TestDrive 'stream-copy.zip'
+            $sourcePath = Join-Path $TestDrive "stream-copy-$Length.bin"
+            $destinationPath = Join-Path $TestDrive "stream-copy-$Length.zip"
+            $extractedPath = Join-Path $TestDrive "stream-copy-$Length"
             $data = New-Object byte[] $Length
             $random = New-Object System.Random 123
             $random.NextBytes($data)
             [System.IO.File]::WriteAllBytes($sourcePath, $data)
-            try {
-                Compress-Archive -LiteralPath $sourcePath -DestinationPath $destinationPath -CompressionLevel $Level
-                $archive = [System.IO.Compression.ZipFile]::OpenRead($destinationPath)
-                try {
-                    $entryStream = $archive.GetEntry('stream-copy.bin').Open()
-                    $actual = New-Object System.IO.MemoryStream
-                    try {
-                        $entryStream.CopyTo($actual)
-                        [Convert]::ToBase64String($actual.ToArray()) | Should Be ([Convert]::ToBase64String($data))
-                    }
-                    finally {
-                        $entryStream.Dispose()
-                        $actual.Dispose()
-                    }
-                }
-                finally {
-                    $archive.Dispose()
-                }
-            }
-            finally {
-                Remove-Item -LiteralPath $sourcePath, $destinationPath -Force -ErrorAction SilentlyContinue
-            }
+            Compress-Archive -LiteralPath $sourcePath -DestinationPath $destinationPath -CompressionLevel $Level
+            # Verify bytes independently of Expand-Archive; TestDrive owns the per-case files.
+            [System.IO.Compression.ZipFile]::ExtractToDirectory($destinationPath, $extractedPath)
+            $actual = [System.IO.File]::ReadAllBytes((Join-Path $extractedPath "stream-copy-$Length.bin"))
+            [Convert]::ToBase64String($actual) | Should Be ([Convert]::ToBase64String($data))
         }
         It "Validate that a single file can be compressed using Compress-Archive cmdlet" {
             $sourcePath = "$TestDrive$($DS)SourceDir$($DS)ChildDir-1$($DS)Sample-3.txt"
